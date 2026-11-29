@@ -168,6 +168,13 @@
             <span class="card-category-badge" id="wsCategoryBadge">📄 CV</span>
             <span class="card-difficulty" id="wsDifficultyBadge">Junior</span>
             <span class="ws-timer" id="wsTimer">⏱ ~20 хв</span>
+            <button class="btn btn-primary btn-sm ws-share-btn" id="wsShareUrlBtn" title="Поділитися посиланням (зберегти в URL)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <span id="lblWsShareUrlBtn">Поділитися URL</span>
+            </button>
             <button class="btn btn-secondary btn-sm ws-share-btn" id="wsShareBtn" title="Поділитися завданням (JSON)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="18" cy="5" r="3"/>
@@ -247,6 +254,13 @@
                 <p id="reviewVerdictSummary"></p>
               </div>
               <div class="review-actions">
+                <button class="btn btn-primary btn-sm" id="shareResultUrlBtn" title="Скопіювати посилання на цей результат">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                  </svg>
+                  <span id="lblShareResultUrlBtn">Поділитися результатом (URL)</span>
+                </button>
                 <button class="btn btn-secondary btn-sm" id="downloadPdfBtn" title="Завантажити звіт у PDF">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -357,6 +371,9 @@
     </div>
   </footer>
 
+  <div class="toast-notification" id="toastNotification" style="display: none;"></div>
+
+  <script src="pako.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
