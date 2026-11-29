@@ -761,74 +761,94 @@ if (downloadPdfBtn) {
 
     // Create a styled PDF report container
     const printContainer = document.createElement('div');
-    printContainer.style.padding = '30px';
+    printContainer.style.width = '750px';
+    printContainer.style.padding = '25px 30px';
     printContainer.style.fontFamily = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
     printContainer.style.color = '#1e293b';
     printContainer.style.background = '#ffffff';
-    printContainer.style.lineHeight = '1.6';
+    printContainer.style.lineHeight = '1.5';
+    printContainer.style.boxSizing = 'border-box';
 
     printContainer.innerHTML = `
-      <div style="border-bottom: 2px solid #6366f1; padding-bottom: 15px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <h1 style="margin: 0; font-size: 24px; color: #0f172a; font-weight: 800;">SkillGod • Career Mentor Report</h1>
-          <p style="margin: 5px 0 0 0; color: #64748b; font-size: 13px;">Fifth Third Bank Skills for Success Challenge • Powered by Gemini AI</p>
-        </div>
-        <div style="text-align: right; font-size: 12px; color: #64748b;">
-          <div><strong>Дата:</strong> ${timestamp}</div>
-          <div><strong>Напрямок:</strong> ${catLabel}</div>
-        </div>
+      <style>
+        .pdf-section {
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+          margin-bottom: 18px;
+        }
+      </style>
+
+      <div class="pdf-section" style="border-bottom: 2px solid #6366f1; padding-bottom: 12px; margin-bottom: 20px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tr>
+            <td style="vertical-align: top;">
+              <h1 style="margin: 0; font-size: 22px; color: #0f172a; font-weight: 800;">SkillGod • Career Mentor Report</h1>
+              <p style="margin: 4px 0 0 0; color: #64748b; font-size: 12px;">Skills for Success Challenge • Powered by Gemini AI</p>
+            </td>
+            <td style="vertical-align: top; text-align: right; font-size: 11px; color: #64748b; line-height: 1.4;">
+              <div><strong>Дата:</strong> ${timestamp}</div>
+              <div><strong>Напрямок:</strong> ${catLabel}</div>
+            </td>
+          </tr>
+        </table>
       </div>
 
-      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; margin-bottom: 25px;">
-        <h2 style="margin: 0 0 8px 0; font-size: 18px; color: #1e293b;">${chTitle}</h2>
-        <p style="margin: 0; font-size: 14px; color: #475569;">${chDesc}</p>
-        <div style="margin-top: 10px; font-size: 12px; color: #6366f1; font-weight: 600;">
+      <div class="pdf-section" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
+        <h2 style="margin: 0 0 6px 0; font-size: 16px; color: #1e293b;">${chTitle}</h2>
+        <p style="margin: 0; font-size: 13px; color: #475569;">${chDesc}</p>
+        <div style="margin-top: 8px; font-size: 11px; color: #6366f1; font-weight: 600;">
           ${challenge.skills.map(s => `#${s}`).join(' ')}
         </div>
       </div>
 
-      <div style="display: flex; gap: 20px; align-items: center; background: #eef2ff; border-left: 6px solid #6366f1; padding: 16px 20px; border-radius: 8px; margin-bottom: 25px;">
-        <div style="background: #6366f1; color: white; padding: 10px 18px; border-radius: 8px; font-size: 26px; font-weight: 800; text-align: center;">
-          ${review.score || 0}<span style="font-size: 14px; opacity: 0.85;">/100</span>
-        </div>
-        <div>
-          <h3 style="margin: 0 0 4px 0; font-size: 16px; color: #1e1b4b;">${currentLang === 'uk' ? 'Вердикт Gemini AI' : 'Gemini AI Assessment'}</h3>
-          <p style="margin: 0; font-size: 14px; color: #3730a3;">${verdictText}</p>
-        </div>
+      <div class="pdf-section" style="background: #eef2ff; border-left: 5px solid #6366f1; padding: 14px 16px; border-radius: 6px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tr>
+            <td style="width: 75px; vertical-align: middle;">
+              <div style="background: #6366f1; color: white; padding: 8px 12px; border-radius: 8px; font-size: 22px; font-weight: 800; text-align: center;">
+                ${review.score || 0}<span style="font-size: 12px; opacity: 0.85;">/100</span>
+              </div>
+            </td>
+            <td style="vertical-align: middle; padding-left: 14px;">
+              <h3 style="margin: 0 0 4px 0; font-size: 15px; color: #1e1b4b;">${currentLang === 'uk' ? 'Вердикт Gemini AI' : 'Gemini AI Assessment'}</h3>
+              <p style="margin: 0; font-size: 13px; color: #3730a3; line-height: 1.4;">${verdictText}</p>
+            </td>
+          </tr>
+        </table>
       </div>
 
-      <div style="margin-bottom: 20px;">
-        <h3 style="font-size: 15px; color: #047857; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px;">
+      <div class="pdf-section">
+        <h3 style="font-size: 14px; color: #047857; margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 0.5px;">
           🌟 ${currentLang === 'uk' ? 'Сильні сторони:' : 'Key Strengths:'}
         </h3>
-        <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155;">
-          ${strengths.map(s => `<li style="margin-bottom: 5px;">${s}</li>`).join('')}
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #334155;">
+          ${strengths.map(s => `<li style="margin-bottom: 3px;">${s}</li>`).join('')}
         </ul>
       </div>
 
-      <div style="margin-bottom: 20px;">
-        <h3 style="font-size: 15px; color: #b45309; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px;">
+      <div class="pdf-section">
+        <h3 style="font-size: 14px; color: #b45309; margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 0.5px;">
           ⚠️ ${currentLang === 'uk' ? 'Зони для вдосконалення:' : 'Improvement Areas:'}
         </h3>
-        <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155;">
-          ${improvements.map(imp => `<li style="margin-bottom: 5px;">${imp}</li>`).join('')}
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #334155;">
+          ${improvements.map(imp => `<li style="margin-bottom: 3px;">${imp}</li>`).join('')}
         </ul>
       </div>
 
       ${rewriteText ? `
-      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 15px; margin-bottom: 25px;">
-        <h3 style="font-size: 14px; color: #166534; margin: 0 0 8px 0; text-transform: uppercase;">
+      <div class="pdf-section" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 12px 14px;">
+        <h3 style="font-size: 13px; color: #166534; margin: 0 0 6px 0; text-transform: uppercase;">
           ✍️ ${currentLang === 'uk' ? 'Рекомендоване формулювання:' : 'Recommended Rewrite:'}
         </h3>
-        <div style="font-size: 13px; color: #14532d; white-space: pre-wrap;">${rewriteText}</div>
+        <div style="font-size: 12px; color: #14532d; white-space: pre-wrap; line-height: 1.4;">${rewriteText}</div>
       </div>
       ` : ''}
 
-      <div style="margin-top: 25px; border-top: 1px dashed #cbd5e1; padding-top: 15px;">
-        <h4 style="font-size: 13px; color: #64748b; margin: 0 0 8px 0; text-transform: uppercase;">
+      <div class="pdf-section" style="border-top: 1px dashed #cbd5e1; padding-top: 12px;">
+        <h4 style="font-size: 12px; color: #64748b; margin: 0 0 6px 0; text-transform: uppercase;">
           ${currentLang === 'uk' ? 'Текст вашого рішення:' : 'Candidate Submission:'}
         </h4>
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; font-size: 13px; color: #334155; white-space: pre-wrap;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; font-size: 12px; color: #334155; white-space: pre-wrap; line-height: 1.4;">
           ${solutionText}
         </div>
       </div>
@@ -837,11 +857,12 @@ if (downloadPdfBtn) {
     try {
       if (typeof html2pdf !== 'undefined') {
         const opt = {
-          margin: 10,
+          margin: [10, 10, 10, 10],
           filename: `SkillGod_Report_${challenge.category}_${Date.now()}.pdf`,
           image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          html2canvas: { scale: 2, useCORS: true, logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
         };
         await html2pdf().set(opt).from(printContainer).save();
       } else {
