@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillGod — Career & Soft Skills Challenges</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===== Header ===== -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <img src="logo-icon.png" alt="SkillGod Logo" class="logo-img">
+        <span>Skill<span class="logo-accent">God</span></span>
+      </div>
+      <span class="badge-tag" id="badgeTag">Skills for Success</span>
+    </div>
+
+    <div class="header-right">
+      <!-- Import Challenge Button -->
+      <button class="btn btn-secondary" id="importChallengeBtn" title="Імпортувати завдання з файлу JSON">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span id="btnImportTaskText">Додати з файлу</span>
+      </button>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display: none;">
+
+      <button class="btn btn-outline ai-generate-btn" id="openGenerateModalBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+        </svg>
+        <span id="btnGenerateTaskText">AI Генератор місій</span>
+      </button>
+
+      <!-- Settings button (gear icon) -->
+      <button class="settings-btn" id="settingsBtn" aria-label="Settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06
+                   a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09
+                   A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83
+                   l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09
+                   A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83
+                   l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09
+                   a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83
+                   l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09
+                   a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Settings Panel (overlay) ===== -->
+  <div class="settings-overlay" id="settingsOverlay">
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-header">
+        <h2 id="settingsTitle">⚙️ Налаштування</h2>
+        <button class="settings-close" id="settingsClose">&times;</button>
+      </div>
+
+      <!-- Theme Switch -->
+      <div class="settings-section">
+        <h3 id="themeLabel">Тема оформлення</h3>
+        <div class="theme-switch" role="radiogroup" aria-label="Тема">
+          <button class="theme-switch-btn active" data-theme="light" id="themeLightBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/>
+              <line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+            <span data-i18n="light">Світла</span>
+          </button>
+          <button class="theme-switch-btn" data-theme="dark" id="themeDarkBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <span data-i18n="dark">Темна</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Language -->
+      <div class="settings-section">
+        <h3 id="langLabel">Мова інтерфейсу</h3>
+        <div class="toggle-group lang-group">
+          <button class="toggle-btn active" data-lang="uk">
+            <span class="flag">🇺🇦</span>
+            <span>Українська</span>
+          </button>
+          <button class="toggle-btn" data-lang="en">
+            <span class="flag">🇬🇧</span>
+            <span>English</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AI Task Generator Modal ===== -->
+  <div class="modal-overlay" id="generateModalOverlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalGenTitle">⚡ AI Генератор унікальних місій</h2>
+          <p class="modal-subtitle" id="modalGenDesc">Створіть нове завдання без повторів під ваш рівень і цілі.</p>
+        </div>
+        <button class="settings-close" id="closeGenModalBtn">&times;</button>
+      </div>
+      
+      <div class="modal-body">
+        <div class="form-group">
+          <label id="lblTargetSkill">Цільовий напрямок:</label>
+          <select id="genSkillSelect" class="input-select">
+            <option value="all">Будь-який напрямок (Random)</option>
+            <option value="cv">CV & Працевлаштування (Job Search)</option>
+            <option value="email">Ділове листування (Business Email)</option>
+            <option value="report">Звіти та презентації (Reporting)</option>
+            <option value="soft">Конфлікти та переговори (Soft Skills)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label id="lblDifficulty">Рівень складності:</label>
+          <div class="segmented-control">
+            <button class="seg-btn active" data-diff="junior">Junior</button>
+            <button class="seg-btn" data-diff="middle">Middle</button>
+            <button class="seg-btn" data-diff="hardcore">Pro / Stress-test</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label id="lblTopicCustom">Специфіка або компанія (опціонально):</label>
+          <input type="text" id="genCustomTopic" class="input-text" placeholder="напр., Fintech стартап, банківська сфера, кризовий клієнт...">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelGenBtn">Скасувати</button>
+        <button class="btn btn-primary" id="confirmGenBtn">
+          <span class="btn-spinner" id="genSpinner" style="display:none;"></span>
+          <span id="confirmGenText">Згенерувати нову місію ✨</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Simulation Workspace Overlay / Modal ===== -->
+  <div class="workspace-overlay" id="workspaceOverlay" style="display: none;">
+    <div class="workspace-container">
+      <div class="workspace-header">
+        <div class="workspace-header-info">
+          <div class="workspace-tags">
+            <span class="card-category-badge" id="wsCategoryBadge">📄 CV</span>
+            <span class="card-difficulty" id="wsDifficultyBadge">Junior</span>
+            <span class="ws-timer" id="wsTimer">⏱ ~20 хв</span>
+            <button class="btn btn-secondary btn-sm ws-share-btn" id="wsShareBtn" title="Поділитися завданням (JSON)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              <span id="lblWsShareBtn">Share (JSON)</span>
+            </button>
+          </div>
+          <h2 class="workspace-title" id="wsTitle">Назва місії</h2>
+        </div>
+        <button class="settings-close" id="closeWsBtn" aria-label="Закрити">&times;</button>
+      </div>
+
+      <div class="workspace-body">
+        <!-- Left Column: Mission Brief & Guidance -->
+        <div class="workspace-panel ws-brief-panel">
+          <div class="panel-section">
+            <h3 class="panel-section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+              <span id="lblWsBrief">Бриф завдання</span>
+            </h3>
+            <p class="ws-brief-text" id="wsDescription"></p>
+          </div>
+
+          <div class="panel-section">
+            <h3 class="panel-section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+              <span id="lblWsRequirements">Критерії успіху та навички</span>
+            </h3>
+            <div class="card-skills" id="wsSkillsContainer"></div>
+          </div>
+
+          <div class="panel-section ws-tips-box">
+            <h4 id="lblWsTipsTitle">💡 Порада для вирішення</h4>
+            <p id="wsTipsText">Сфокусуйтеся на чіткості, діловому тоні та вимірних результатах. Уникайте абстрактних фраз.</p>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Editor & Review -->
+        <div class="workspace-panel ws-editor-panel">
+          <div class="editor-header">
+            <label for="wsUserSolution" class="editor-label" id="lblWsEditor">Ваше рішення / чернетка:</label>
+            <div class="editor-counter">
+              <span id="wsCharCount">0</span> симв. • <span id="wsWordCount">0</span> слів
+            </div>
+          </div>
+
+          <textarea id="wsUserSolution" class="ws-textarea" placeholder="Введіть ваш текст тут (CV, лист, звіт або відповідь на кейс)..."></textarea>
+
+          <div class="editor-actions">
+            <button class="btn btn-secondary" id="wsClearBtn">Очистити</button>
+            <button class="btn btn-primary" id="wsSubmitBtn">
+              <span class="btn-spinner" id="wsSubmitSpinner" style="display:none;"></span>
+              <span id="wsSubmitBtnText">Перевірити через Gemini AI ✨</span>
+            </button>
+          </div>
+
+          <!-- Review Results Box -->
+          <div class="ws-review-box" id="wsReviewBox" style="display: none;">
+            <div class="review-header">
+              <div class="score-badge" id="reviewScoreBadge">
+                <span class="score-value" id="reviewScoreVal">--</span>
+                <span class="score-total">/100</span>
+              </div>
+              <div class="review-status">
+                <h4 id="reviewVerdictTitle">Оцінка від Gemini AI</h4>
+                <p id="reviewVerdictSummary"></p>
+              </div>
+              <div class="review-actions">
+                <button class="btn btn-secondary btn-sm" id="downloadPdfBtn" title="Завантажити звіт у PDF">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/>
+                    <polyline points="9 15 12 18 15 15"/>
+                  </svg>
+                  <span id="lblDownloadPdfBtn">Завантажити звіт (PDF)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="review-sections">
+              <div class="review-card review-strengths">
+                <h5>🌟 <span id="lblReviewStrengths">Сильні сторони:</span></h5>
+                <ul id="reviewStrengthsList"></ul>
+              </div>
+
+              <div class="review-card review-improvements">
+                <h5>⚠️ <span id="lblReviewImprovements">Помилки та зони покращення:</span></h5>
+                <ul id="reviewImprovementsList"></ul>
+              </div>
+
+              <div class="review-card review-recommendations">
+                <h5>✍️ <span id="lblReviewRewrite">Рекомендація / Як переписати краще:</span></h5>
+                <div class="review-rewrite-content" id="reviewRewriteText"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Main Catalog Container ===== -->
+  <main class="main-catalog">
+    
+    <!-- Hero Section -->
+    <section class="catalog-hero">
+      <div class="hero-content">
+        <h1 id="heroHeading">Опануй кар'єрні навички через реальні <span class="accent">бізнес-симуляції</span></h1>
+        <p id="heroSubheading">Практикуй написання резюме, формальних листів, аналітичних звітів та вирішення командних кейсів з миттєвим аналізом від Gemini AI.</p>
+        
+        <div class="hero-stats">
+          <div class="stat-card">
+            <div class="stat-num" id="statTotalCount">6</div>
+            <div class="stat-label" id="statTotalLabel">Доступних симуляцій</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">4</div>
+            <div class="stat-label" id="statCategoriesLabel">Ключові напрямки</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">AI</div>
+            <div class="stat-label" id="statAiMentorLabel">Gemini менторинг</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters & Search Toolbar -->
+    <section class="catalog-toolbar">
+      <div class="search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Пошук завдань (напр., CV, лист, звіт)...">
+      </div>
+
+      <div class="filter-tabs" id="filterTabs">
+        <button class="filter-tab active" data-category="all" id="tabAll">Всі завдання</button>
+        <button class="filter-tab" data-category="cv" id="tabCv">📄 CV & Працевлаштування</button>
+        <button class="filter-tab" data-category="email" id="tabEmail">✉️ Ділове листування</button>
+        <button class="filter-tab" data-category="report" id="tabReport">📊 Звіти та аналітика</button>
+        <button class="filter-tab" data-category="soft" id="tabSoft">🤝 Софт скіли & Команда</button>
+      </div>
+    </section>
+
+    <!-- Challenges Grid -->
+    <section class="challenges-section">
+      <div class="challenges-grid" id="challengesGrid">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="empty-state" id="emptyState" style="display: none;">
+        <div class="empty-icon">🔍</div>
+        <h3 id="emptyTitle">Нічого не знайдено</h3>
+        <p id="emptyDesc">Спробуйте змінити фільтр або створіть унікальне завдання через AI Генератор.</p>
+        <button class="btn btn-primary" id="emptyGenBtn">Створити нове завдання ✨</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <div class="logo">
+          <img src="logo-icon.png" alt="SkillGod Logo" class="logo-img">
+          <span>Skill<span class="logo-accent">God</span></span>
+        </div>
+        <p id="footerTagline">Платформа розвитку професійних та софт скілів для молоді • Skills for Success Challenge</p>
+      </div>
+      <div class="footer-right">
+        <p>&copy; 2026 SkillGod • Powered by Gemini AI</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
