@@ -169,6 +169,10 @@ const i18n = {
     lblWsRequirements: "Критерії успіху та навички",
     lblWsTipsTitle: "💡 Порада для вирішення",
     lblWsShareBtn: "Поділитися (JSON)",
+    lblWsShareUrlBtn: "Поділитися URL",
+    lblShareResultUrlBtn: "Поділитися результатом (URL)",
+    urlCopiedMsg: "Посилання на завдання скопійовано в буфер обміну!",
+    resultUrlCopiedMsg: "Посилання з вашим рішенням та оцінкою скопійовано!",
     btnImportTaskText: "Додати з файлу",
     lblDownloadPdfBtn: "Завантажити звіт (PDF)",
     shareSuccessMsg: "Файл завдання успішно завантажено! Ви можете переслати його колезі.",
@@ -256,6 +260,10 @@ const i18n = {
     lblWsRequirements: "Success Criteria & Key Skills",
     lblWsTipsTitle: "💡 Pro-Tip for Solution",
     lblWsShareBtn: "Share (JSON)",
+    lblWsShareUrlBtn: "Share URL",
+    lblShareResultUrlBtn: "Share Result (URL)",
+    urlCopiedMsg: "Challenge link copied to clipboard!",
+    resultUrlCopiedMsg: "Result link with your solution and review copied!",
     btnImportTaskText: "Import from file",
     lblDownloadPdfBtn: "Download Report (PDF)",
     shareSuccessMsg: "Mission JSON downloaded! You can now send it to anyone.",
@@ -419,12 +427,144 @@ const reviewStrengthsList = document.getElementById('reviewStrengthsList');
 const reviewImprovementsList = document.getElementById('reviewImprovementsList');
 const reviewRewriteText = document.getElementById('reviewRewriteText');
 const wsShareBtn = document.getElementById('wsShareBtn');
+const wsShareUrlBtn = document.getElementById('wsShareUrlBtn');
+const shareResultUrlBtn = document.getElementById('shareResultUrlBtn');
+const toastNotification = document.getElementById('toastNotification');
 const downloadPdfBtn = document.getElementById('downloadPdfBtn');
 const importChallengeBtn = document.getElementById('importChallengeBtn');
 const importFileInput = document.getElementById('importFileInput');
 let lastEvaluationResult = null;
 
-window.startChallenge = function(challengeId) {
+// ---- Toast Notification Utility ----
+let toastTimer = null;
+function showToast(message) {
+  if (!toastNotification) return;
+  toastNotification.textContent = message;
+  toastNotification.style.display = 'flex';
+  // Trigger animation next tick
+  requestAnimationFrame(() => {
+    toastNotification.classList.add('show');
+  });
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastNotification.classList.remove('show');
+    setTimeout(() => {
+      if (!toastNotification.classList.contains('show')) {
+        toastNotification.style.display = 'none';
+      }
+    }, 300);
+  }, 3500);
+}
+
+// ---- URL State & Compression Engine (pako + Base64url) ----
+function encodeStateToUrlHash(dataObj) {
+  try {
+    const jsonStr = JSON.stringify(dataObj);
+    let base64url = '';
+    if (window.pako && typeof window.pako.deflate === 'function') {
+      const compressed = window.pako.deflate(jsonStr, { level: 9 });
+      let binary = '';
+      const len = compressed.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(compressed[i]);
+      }
+      base64url = btoa(binary)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    } else {
+      // Fallback without compression
+      base64url = btoa(unescape(encodeURIComponent(jsonStr)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    }
+    return base64url;
+  } catch (err) {
+    console.error('Failed to encode state to URL hash:', err);
+    return null;
+  }
+}
+
+function decodeStateFromUrlHash(encodedStr) {
+  try {
+    let base64 = encodedStr.replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) {
+      base64 += '=';
+    }
+    if (window.pako && typeof window.pako.inflate === 'function') {
+      try {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const decompressed = window.pako.inflate(bytes, { to: 'string' });
+        return JSON.parse(decompressed);
+      } catch (inflateErr) {
+        // May be uncompressed fallback
+        const decoded = decodeURIComponent(escape(atob(base64)));
+        return JSON.parse(decoded);
+      }
+    } else {
+      const decoded = decodeURIComponent(escape(atob(base64)));
+      return JSON.parse(decoded);
+    }
+  } catch (err) {
+    console.error('Failed to decode state from URL hash:', err);
+    return null;
+  }
+}
+
+// Generate shareable link
+function generateShareUrl(payload) {
+  const hash = encodeStateToUrlHash(payload);
+  if (!hash) return window.location.href;
+  const origin = window.location.origin;
+  return `${origin}/task/${hash}`;
+}
+
+// Update URL bar without reloading
+function updateBrowserUrl(path, replace = false) {
+  try {
+    if (replace) {
+      window.history.replaceState({ path }, '', path);
+    } else {
+      window.history.pushState({ path }, '', path);
+    }
+  } catch (e) {
+    // Cross-origin or restricted file:// protocol safe fallback
+    if (path.startsWith('/#') || path.startsWith('#')) {
+      window.location.hash = path.replace(/^\//, '');
+    }
+  }
+}
+
+// Copy text to clipboard with fallback
+async function copyToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {}
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.left = '-9999px';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand('copy');
+    textarea.remove();
+    return true;
+  } catch (e) {
+    textarea.remove();
+    return false;
+  }
+}
+
+window.startChallenge = function(challengeId, options = {}) {
   const ch = challenges.find(c => c.id === challengeId);
   if (!ch) return;
   activeChallenge = ch;
@@ -466,19 +606,93 @@ window.startChallenge = function(challengeId) {
   };
   wsTipsText.textContent = (tipsMap[ch.category] && tipsMap[ch.category][currentLang]) || tipsMap.cv[currentLang];
 
-  // Reset editor and review box
-  wsUserSolution.value = '';
+  // Set user solution if provided, else reset
+  wsUserSolution.value = options.solutionText || '';
   updateTextCounts();
-  wsReviewBox.style.display = 'none';
-  lastEvaluationResult = null;
+
+  // If review is provided in options, render it immediately
+  if (options.review) {
+    renderEvaluationReview(options.review, options.solutionText || '');
+  } else {
+    wsReviewBox.style.display = 'none';
+    lastEvaluationResult = null;
+  }
 
   workspaceOverlay.style.display = 'flex';
   document.body.style.overflow = 'hidden';
+
+  // Update browser URL if requested (or default if starting without hash)
+  if (!options.fromUrl) {
+    const payload = buildStatePayload(ch, options.solutionText || null, options.review || null);
+    const hash = encodeStateToUrlHash(payload);
+    if (hash) {
+      updateBrowserUrl(`/task/${hash}`, false);
+    }
+  }
 };
+
+function buildStatePayload(challenge, solutionText, review) {
+  const payload = {
+    v: 1,
+    task: {
+      id: challenge.id,
+      title: challenge.title,
+      desc: challenge.desc,
+      category: challenge.category,
+      difficulty: challenge.difficulty,
+      timeMinutes: challenge.timeMinutes,
+      skills: challenge.skills,
+      isAiGenerated: challenge.isAiGenerated
+    }
+  };
+  if (solutionText) {
+    payload.solution = solutionText;
+  }
+  if (review) {
+    payload.review = review;
+  }
+  return payload;
+}
+
+function renderEvaluationReview(review, solutionText) {
+  reviewScoreVal.textContent = review.score || 0;
+  if (review.score >= 80) {
+    reviewScoreBadge.style.background = 'var(--success)';
+  } else if (review.score >= 60) {
+    reviewScoreBadge.style.background = '#f59e0b';
+  } else {
+    reviewScoreBadge.style.background = '#ef4444';
+  }
+
+  reviewVerdictTitle.textContent = currentLang === 'uk' ? `Оцінка: ${review.score}/100` : `Score: ${review.score}/100`;
+  reviewVerdictSummary.textContent = (currentLang === 'uk' ? review.verdictUk : review.verdictEn) || review.verdictUk;
+
+  const strengths = (currentLang === 'uk' ? review.strengthsUk : review.strengthsEn) || [];
+  reviewStrengthsList.innerHTML = strengths.map(item => `<li>${item}</li>`).join('');
+
+  const improvements = (currentLang === 'uk' ? review.improvementsUk : review.improvementsEn) || [];
+  reviewImprovementsList.innerHTML = improvements.map(item => `<li>${item}</li>`).join('');
+
+  const rewrite = (currentLang === 'uk' ? review.rewriteSuggestionUk : review.rewriteSuggestionEn) || '';
+  reviewRewriteText.textContent = rewrite;
+
+  lastEvaluationResult = {
+    challenge: activeChallenge,
+    solutionText: solutionText,
+    review: review,
+    timestamp: new Date().toLocaleString()
+  };
+
+  wsReviewBox.style.display = 'flex';
+}
 
 function closeWorkspace() {
   workspaceOverlay.style.display = 'none';
   document.body.style.overflow = '';
+  // Restore root path in URL if we were on /task/...
+  if (window.location.pathname.startsWith('/task/') || window.location.hash.startsWith('#/task/') || window.location.hash.startsWith('#task/')) {
+    updateBrowserUrl('/', false);
+  }
 }
 
 closeWsBtn.addEventListener('click', closeWorkspace);
@@ -611,36 +825,15 @@ wsSubmitBtn.addEventListener('click', async () => {
   try {
     const review = await analyzeSolutionWithGemini(activeChallenge, text);
 
-    // Render results
-    reviewScoreVal.textContent = review.score || 0;
-    if (review.score >= 80) {
-      reviewScoreBadge.style.background = 'var(--success)';
-    } else if (review.score >= 60) {
-      reviewScoreBadge.style.background = '#f59e0b';
-    } else {
-      reviewScoreBadge.style.background = '#ef4444';
+    renderEvaluationReview(review, text);
+
+    // Update URL hash with full test + user solution + evaluation result
+    const payload = buildStatePayload(activeChallenge, text, review);
+    const hash = encodeStateToUrlHash(payload);
+    if (hash) {
+      updateBrowserUrl(`/task/${hash}`, true);
     }
 
-    reviewVerdictTitle.textContent = currentLang === 'uk' ? `Оцінка: ${review.score}/100` : `Score: ${review.score}/100`;
-    reviewVerdictSummary.textContent = (currentLang === 'uk' ? review.verdictUk : review.verdictEn) || review.verdictUk;
-
-    const strengths = (currentLang === 'uk' ? review.strengthsUk : review.strengthsEn) || [];
-    reviewStrengthsList.innerHTML = strengths.map(item => `<li>${item}</li>`).join('');
-
-    const improvements = (currentLang === 'uk' ? review.improvementsUk : review.improvementsEn) || [];
-    reviewImprovementsList.innerHTML = improvements.map(item => `<li>${item}</li>`).join('');
-
-    const rewrite = (currentLang === 'uk' ? review.rewriteSuggestionUk : review.rewriteSuggestionEn) || '';
-    reviewRewriteText.textContent = rewrite;
-
-    lastEvaluationResult = {
-      challenge: activeChallenge,
-      solutionText: text,
-      review: review,
-      timestamp: new Date().toLocaleString()
-    };
-
-    wsReviewBox.style.display = 'flex';
     wsReviewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
     console.error("Gemini Review Error:", err);
@@ -651,6 +844,38 @@ wsSubmitBtn.addEventListener('click', async () => {
     wsSubmitBtnText.textContent = currentLang === 'uk' ? 'Перевірити через Gemini AI ✨' : 'Review with Gemini AI ✨';
   }
 });
+
+// ---- URL Sharing Event Listeners ----
+if (wsShareUrlBtn) {
+  wsShareUrlBtn.addEventListener('click', async () => {
+    if (!activeChallenge) return;
+    const t = i18n[currentLang];
+    const solutionText = wsUserSolution ? wsUserSolution.value.trim() : '';
+    const payload = buildStatePayload(activeChallenge, solutionText || null, (lastEvaluationResult && lastEvaluationResult.review) || null);
+    const shareUrl = generateShareUrl(payload);
+    const copied = await copyToClipboard(shareUrl);
+    if (copied) {
+      showToast(t.urlCopiedMsg || 'Посилання скопійовано в буфер обміну!');
+    } else {
+      prompt(t.urlCopiedMsg || 'Скопіюйте посилання:', shareUrl);
+    }
+  });
+}
+
+if (shareResultUrlBtn) {
+  shareResultUrlBtn.addEventListener('click', async () => {
+    if (!activeChallenge || !lastEvaluationResult) return;
+    const t = i18n[currentLang];
+    const payload = buildStatePayload(activeChallenge, lastEvaluationResult.solutionText, lastEvaluationResult.review);
+    const shareUrl = generateShareUrl(payload);
+    const copied = await copyToClipboard(shareUrl);
+    if (copied) {
+      showToast(t.resultUrlCopiedMsg || 'Посилання на результат скопійовано в буфер обміну!');
+    } else {
+      prompt(t.resultUrlCopiedMsg || 'Скопіюйте посилання на результат:', shareUrl);
+    }
+  });
+}
 
 // ---- Challenge Share & Import (JSON) & PDF Export ----
 if (wsShareBtn) {
@@ -1185,6 +1410,10 @@ function applyLang(lang) {
   if (lblReviewRewrite) lblReviewRewrite.textContent = t.lblReviewRewrite;
   const lblWsShareBtn = document.getElementById('lblWsShareBtn');
   if (lblWsShareBtn) lblWsShareBtn.textContent = t.lblWsShareBtn;
+  const lblWsShareUrlBtn = document.getElementById('lblWsShareUrlBtn');
+  if (lblWsShareUrlBtn) lblWsShareUrlBtn.textContent = t.lblWsShareUrlBtn;
+  const lblShareResultUrlBtn = document.getElementById('lblShareResultUrlBtn');
+  if (lblShareResultUrlBtn) lblShareResultUrlBtn.textContent = t.lblShareResultUrlBtn;
   const btnImportTaskText = document.getElementById('btnImportTaskText');
   if (btnImportTaskText) btnImportTaskText.textContent = t.btnImportTaskText;
   const lblDownloadPdfBtn = document.getElementById('lblDownloadPdfBtn');
@@ -1231,7 +1460,77 @@ langBtns.forEach(btn => {
   btn.addEventListener('click', () => applyLang(btn.dataset.lang));
 });
 
+// ---- Handle Initial URL Routing / Embedded State ----
+function initUrlRouting() {
+  function handleRoute() {
+    let hash = '';
+    const path = window.location.pathname;
+
+    // Check pathname: /task/<hash> or task/<hash>
+    const taskPathMatch = path.match(/\/task\/([^/?#]+)/);
+    if (taskPathMatch && taskPathMatch[1]) {
+      hash = taskPathMatch[1];
+    } else if (window.location.hash) {
+      // Check location.hash: #/task/<hash> or #task/<hash> or #<hash>
+      const hashMatch = window.location.hash.match(/#(?:\/?task\/)?([^/?#]+)/);
+      if (hashMatch && hashMatch[1]) {
+        hash = hashMatch[1];
+      }
+    }
+
+    if (!hash) return;
+
+    // Decode state
+    const data = decodeStateFromUrlHash(hash);
+    if (!data || !data.task) return;
+
+    const taskData = data.task;
+    const challengeObj = {
+      id: taskData.id || ('shared-' + Date.now()),
+      category: taskData.category || 'soft',
+      difficulty: taskData.difficulty || 'junior',
+      timeMinutes: taskData.timeMinutes || 20,
+      title: typeof taskData.title === 'string' ? { uk: taskData.title, en: taskData.title } : (taskData.title || { uk: 'Завдання', en: 'Challenge' }),
+      desc: typeof taskData.desc === 'string' ? { uk: taskData.desc, en: taskData.desc } : (taskData.desc || { uk: '', en: '' }),
+      skills: Array.isArray(taskData.skills) ? taskData.skills : ['Career Skill'],
+      isAiGenerated: taskData.isAiGenerated !== undefined ? taskData.isAiGenerated : true
+    };
+
+    // If challenge isn't in current list, insert it at top
+    const existingIdx = challenges.findIndex(c => c.id === challengeObj.id);
+    if (existingIdx === -1) {
+      challenges.unshift(challengeObj);
+      renderChallenges();
+    } else {
+      challenges[existingIdx] = challengeObj;
+    }
+
+    // Open workspace with saved solution and evaluation review
+    window.startChallenge(challengeObj.id, {
+      solutionText: data.solution || '',
+      review: data.review || null,
+      fromUrl: true
+    });
+  }
+
+  // Listen to popstate (back/forward)
+  window.addEventListener('popstate', (e) => {
+    if (!window.location.pathname.startsWith('/task/') && !window.location.hash.includes('task/')) {
+      closeWorkspace();
+    } else {
+      handleRoute();
+    }
+  });
+
+  // Listen to hashchange
+  window.addEventListener('hashchange', handleRoute);
+
+  // Initial call on load
+  handleRoute();
+}
+
 // ---- Initialization ----
 applyTheme(currentTheme);
 applyLang(currentLang);
 renderChallenges();
+initUrlRouting();
