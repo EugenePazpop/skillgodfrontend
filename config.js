@@ -2,7 +2,7 @@
 const CONFIG = {
   // Бекенд самостійно бере GEMINI_API_KEY із .env
   USE_BACKEND: true,
-  BACKEND_URL: "https://skillgodbackend.onrender.com",
+  BACKEND_URL: "https://skillgodbackend.vercel.app",
   // Порожній рядок = той самий хост (http://localhost:3000)
   
   // Резервний direct-режим (якщо запускається як звичайний статичний файл без бекенду)
