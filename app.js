@@ -167,6 +167,12 @@ const i18n = {
     // Workspace
     lblWsBrief: "Бриф завдання",
     lblWsRequirements: "Критерії успіху та навички",
+    lblWsExtraCriteria: "Додаткові критерії оцінювання",
+    critTone: "Діловий тон",
+    critMetrics: "Цифри та метрики",
+    critConciseness: "Лаконічність",
+    critEmpathy: "Емпатія",
+    critCta: "Чіткий CTA",
     lblWsTipsTitle: "💡 Порада для вирішення",
     lblWsShareBtn: "Поділитися (JSON)",
     lblWsShareUrlBtn: "Поділитися URL",
@@ -258,6 +264,12 @@ const i18n = {
     // Workspace
     lblWsBrief: "Mission Brief",
     lblWsRequirements: "Success Criteria & Key Skills",
+    lblWsExtraCriteria: "Extra Evaluation Criteria",
+    critTone: "Business Tone",
+    critMetrics: "Metrics & Facts",
+    critConciseness: "Conciseness",
+    critEmpathy: "Empathy",
+    critCta: "Clear CTA",
     lblWsTipsTitle: "💡 Pro-Tip for Solution",
     lblWsShareBtn: "Share (JSON)",
     lblWsShareUrlBtn: "Share URL",
@@ -643,7 +655,8 @@ function buildStatePayload(challenge, solutionText, review) {
       timeMinutes: challenge.timeMinutes,
       skills: challenge.skills,
       isAiGenerated: challenge.isAiGenerated
-    }
+    },
+    criteria: { ...extraCriteriaState }
   };
   if (solutionText) {
     payload.solution = solutionText;
@@ -717,15 +730,68 @@ wsClearBtn.addEventListener('click', () => {
   }
 });
 
+// Extra Evaluation Criteria State
+const EXTRA_CRITERIA_DESCRIPTIONS = {
+  tone: 'Professional & polite business tone of voice',
+  metrics: 'Use of concrete quantitative metrics, numbers, and facts',
+  conciseness: 'Conciseness, clarity, and absence of fluff',
+  empathy: 'High emotional intelligence, empathy, and conflict de-escalation',
+  cta: 'Clear, actionable Call-to-Action (CTA) and next steps'
+};
+
+let extraCriteriaState = {
+  tone: true,
+  metrics: false,
+  conciseness: true,
+  empathy: false,
+  cta: false
+};
+
+try {
+  const savedCrit = localStorage.getItem('skillgod_extra_criteria');
+  if (savedCrit) {
+    extraCriteriaState = { ...extraCriteriaState, ...JSON.parse(savedCrit) };
+  }
+} catch (_) {}
+
+function syncExtraCriteriaUI() {
+  const container = document.getElementById('wsCriteriaToggles');
+  if (!container) return;
+  container.querySelectorAll('input[data-criterion]').forEach(input => {
+    const key = input.getAttribute('data-criterion');
+    const isChecked = !!extraCriteriaState[key];
+    input.checked = isChecked;
+    const chip = input.closest('.criteria-toggle-chip');
+    if (chip) chip.classList.toggle('active', isChecked);
+  });
+}
+
+document.getElementById('wsCriteriaToggles')?.addEventListener('change', (e) => {
+  const input = e.target;
+  if (!input.matches('input[data-criterion]')) return;
+  const key = input.getAttribute('data-criterion');
+  extraCriteriaState[key] = input.checked;
+  const chip = input.closest('.criteria-toggle-chip');
+  if (chip) chip.classList.toggle('active', input.checked);
+  try {
+    localStorage.setItem('skillgod_extra_criteria', JSON.stringify(extraCriteriaState));
+  } catch (_) {}
+});
+
+syncExtraCriteriaUI();
+
 // Gemini AI Review Engine (supports backend API or direct fallback)
 async function analyzeSolutionWithGemini(challenge, solutionText) {
+  const enabledCriteriaKeys = Object.keys(extraCriteriaState).filter(k => extraCriteriaState[k]);
+  const enabledCriteriaList = enabledCriteriaKeys.map(k => EXTRA_CRITERIA_DESCRIPTIONS[k]).filter(Boolean);
+
   // If backend is enabled, use server endpoint
   if (typeof CONFIG !== 'undefined' && CONFIG.USE_BACKEND !== false) {
     const baseUrl = CONFIG.BACKEND_URL || '';
     const res = await fetch(`${baseUrl}/api/review-solution`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ challenge, solutionText })
+      body: JSON.stringify({ challenge, solutionText, extraCriteria: enabledCriteriaList })
     });
 
     if (!res.ok) {
@@ -746,13 +812,17 @@ async function analyzeSolutionWithGemini(challenge, solutionText) {
       : "Gemini API key is missing in config.js. Please provide a valid key.");
   }
 
+  const extraCriteriaBlock = enabledCriteriaList.length > 0
+    ? `\nAdditional Evaluation Criteria (enabled by user — factor these heavily into the score and feedback):\n- ${enabledCriteriaList.join('\n- ')}\n`
+    : '';
+
   const prompt = `You are an expert Career Mentor & Soft Skills Evaluator assessing a submission by an early-career candidate (youth, 16-24 years old).
 
 Challenge Category: ${challenge.category}
 Difficulty: ${challenge.difficulty}
 Mission Title: "${challenge.title.en || challenge.title.uk}"
 Mission Context & Requirement: "${challenge.desc.en || challenge.desc.uk}"
-Required Competencies: ${challenge.skills.join(', ')}
+Required Competencies: ${challenge.skills.join(', ')}${extraCriteriaBlock}
 
 Candidate's Submission Text:
 """
@@ -1388,6 +1458,19 @@ function applyLang(lang) {
   if (lblWsBrief) lblWsBrief.textContent = t.lblWsBrief;
   const lblWsRequirements = document.getElementById('lblWsRequirements');
   if (lblWsRequirements) lblWsRequirements.textContent = t.lblWsRequirements;
+  const lblWsExtraCriteria = document.getElementById('lblWsExtraCriteria');
+  if (lblWsExtraCriteria) lblWsExtraCriteria.textContent = t.lblWsExtraCriteria;
+  const critMap = {
+    tone: t.critTone,
+    metrics: t.critMetrics,
+    conciseness: t.critConciseness,
+    empathy: t.critEmpathy,
+    cta: t.critCta
+  };
+  document.querySelectorAll('[data-criterion-label]').forEach(el => {
+    const key = el.getAttribute('data-criterion-label');
+    if (critMap[key]) el.textContent = critMap[key];
+  });
   const lblWsTipsTitle = document.getElementById('lblWsTipsTitle');
   if (lblWsTipsTitle) lblWsTipsTitle.textContent = t.lblWsTipsTitle;
   const wsTipsText = document.getElementById('wsTipsText');
@@ -1483,6 +1566,14 @@ function initUrlRouting() {
     // Decode state
     const data = decodeStateFromUrlHash(hash);
     if (!data || !data.task) return;
+
+    if (data.criteria && typeof data.criteria === 'object') {
+      extraCriteriaState = { ...extraCriteriaState, ...data.criteria };
+      try {
+        localStorage.setItem('skillgod_extra_criteria', JSON.stringify(extraCriteriaState));
+      } catch (_) {}
+      syncExtraCriteriaUI();
+    }
 
     const taskData = data.task;
     const challengeObj = {
