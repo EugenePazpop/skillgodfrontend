@@ -1054,6 +1054,17 @@ if (downloadPdfBtn) {
     const improvements = (currentLang === 'uk' ? review.improvementsUk : review.improvementsEn) || [];
     const rewriteText = (currentLang === 'uk' ? review.rewriteSuggestionUk : review.rewriteSuggestionEn) || '';
 
+    const critLabelsMap = {
+      tone: t.critTone,
+      metrics: t.critMetrics,
+      conciseness: t.critConciseness,
+      empathy: t.critEmpathy,
+      cta: t.critCta
+    };
+    const enabledCriteriaLabels = Object.keys(extraCriteriaState)
+      .filter(k => extraCriteriaState[k])
+      .map(k => critLabelsMap[k] || k);
+
     // Create a styled PDF report container
     const printContainer = document.createElement('div');
     printContainer.style.width = '750px';
@@ -1094,6 +1105,12 @@ if (downloadPdfBtn) {
         <div style="margin-top: 8px; font-size: 11px; color: #6366f1; font-weight: 600;">
           ${challenge.skills.map(s => `#${s}`).join(' ')}
         </div>
+        ${enabledCriteriaLabels.length > 0 ? `
+        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 11px; color: #475569;">
+          <strong>${t.lblWsExtraCriteria || 'Додаткові критерії оцінювання'}:</strong>
+          ${enabledCriteriaLabels.map(lbl => `<span style="display: inline-block; background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; border-radius: 999px; padding: 1px 7px; margin: 2px 3px 0 0; font-weight: 600;">✓ ${lbl}</span>`).join('')}
+        </div>
+        ` : ''}
       </div>
 
       <div class="pdf-section" style="background: #eef2ff; border-left: 5px solid #6366f1; padding: 14px 16px; border-radius: 6px;">
@@ -1155,7 +1172,7 @@ if (downloadPdfBtn) {
           margin: [10, 10, 10, 10],
           filename: `SkillGod_Report_${challenge.category}_${Date.now()}.pdf`,
           image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, logging: false },
+          html2canvas: { scale: 2, useCORS: true, logging: false, scrollY: 0, scrollX: 0 },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
         };
