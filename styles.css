@@ -825,7 +825,7 @@ body{
   box-shadow: var(--shadow);
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 .challenge-card:hover{
   transform: translateY(-4px);
@@ -953,8 +953,8 @@ body{
 .card-share-dropdown {
   position: absolute;
   bottom: calc(100% + 6px);
-  right: 0;
-  min-width: 200px;
+  left: 0;
+  min-width: 210px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 12px;
