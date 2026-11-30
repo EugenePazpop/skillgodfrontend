@@ -142,7 +142,7 @@ const i18n = {
     tabSoft: "🤝 Софт скіли & Команда",
 
     // Card UI
-    startChallenge: "Розпочати місію →",
+    startChallenge: "Ознайомитись з місією →",
     minSuffix: "хв",
     diffJunior: "Junior",
     diffMiddle: "Middle",
@@ -181,6 +181,10 @@ const i18n = {
     resultUrlCopiedMsg: "Посилання з вашим рішенням та оцінкою скопійовано!",
     btnImportTaskText: "Додати з файлу",
     lblDownloadPdfBtn: "Завантажити звіт (PDF)",
+    cardShareTitle: "Поділитися",
+    cardShareLink: "Поділитися посиланням",
+    cardShareJson: "Завантажити JSON",
+    cardShareLinkCopied: "Посилання на місію скопійовано!",
     shareSuccessMsg: "Файл завдання успішно завантажено! Ви можете переслати його колезі.",
     importSuccessMsg: "Завдання успішно імпортовано та додано до каталогу!",
     importInvalidMsg: "Некоректний формат файлу завдання.",
@@ -239,7 +243,7 @@ const i18n = {
     tabSoft: "🤝 Soft Skills & Team",
 
     // Card UI
-    startChallenge: "Start Mission →",
+    startChallenge: "Explore Mission →",
     minSuffix: "min",
     diffJunior: "Junior",
     diffMiddle: "Middle",
@@ -278,6 +282,10 @@ const i18n = {
     resultUrlCopiedMsg: "Result link with your solution and review copied!",
     btnImportTaskText: "Import from file",
     lblDownloadPdfBtn: "Download Report (PDF)",
+    cardShareTitle: "Share",
+    cardShareLink: "Share link",
+    cardShareJson: "Download JSON",
+    cardShareLinkCopied: "Mission link copied!",
     shareSuccessMsg: "Mission JSON downloaded! You can now send it to anyone.",
     importSuccessMsg: "Mission successfully imported and added to catalog!",
     importInvalidMsg: "Invalid challenge file format.",
@@ -401,14 +409,105 @@ function renderChallenges() {
             </svg>
             <span>~${item.timeMinutes} ${t.minSuffix}</span>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="startChallenge('${item.id}')">
-            ${t.startChallenge}
-          </button>
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div class="card-share-wrapper" data-share-id="${item.id}">
+              <button class="card-share-btn" onclick="toggleCardShareMenu(event, '${item.id}')" title="${t.cardShareTitle || 'Поділитися'}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="18" cy="5" r="3"/>
+                  <circle cx="6" cy="12" r="3"/>
+                  <circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                </svg>
+              </button>
+              <div class="card-share-dropdown">
+                <button class="card-share-dropdown-item" onclick="shareCardByLink(event, '${item.id}')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                  </svg>
+                  ${t.cardShareLink || 'Поділитися посиланням'}
+                </button>
+                <button class="card-share-dropdown-item" onclick="shareCardAsJson(event, '${item.id}')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  ${t.cardShareJson || 'Завантажити JSON'}
+                </button>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="startChallenge('${item.id}')">
+              ${t.startChallenge}
+            </button>
+          </div>
         </div>
       </article>
     `;
   }).join('');
 }
+
+// ---- Card Share Dropdown Functions ----
+window.toggleCardShareMenu = function(event, challengeId) {
+  event.stopPropagation();
+  const wrapper = document.querySelector(`.card-share-wrapper[data-share-id="${challengeId}"]`);
+  if (!wrapper) return;
+
+  // Close all other open dropdowns first
+  document.querySelectorAll('.card-share-wrapper.open').forEach(w => {
+    if (w !== wrapper) w.classList.remove('open');
+  });
+
+  wrapper.classList.toggle('open');
+};
+
+// Close share dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.card-share-wrapper')) {
+    document.querySelectorAll('.card-share-wrapper.open').forEach(w => {
+      w.classList.remove('open');
+    });
+  }
+});
+
+window.shareCardByLink = async function(event, challengeId) {
+  event.stopPropagation();
+  const ch = challenges.find(c => c.id === challengeId);
+  if (!ch) return;
+  const t = i18n[currentLang];
+  const payload = buildStatePayload(ch, null, null);
+  const shareUrl = generateShareUrl(payload);
+  const copied = await copyToClipboard(shareUrl);
+  if (copied) {
+    showToast(t.cardShareLinkCopied || 'Посилання скопійовано!');
+  } else {
+    prompt('Скопіюйте посилання:', shareUrl);
+  }
+  // Close dropdown
+  document.querySelectorAll('.card-share-wrapper.open').forEach(w => w.classList.remove('open'));
+};
+
+window.shareCardAsJson = function(event, challengeId) {
+  event.stopPropagation();
+  const ch = challenges.find(c => c.id === challengeId);
+  if (!ch) return;
+  const t = i18n[currentLang];
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ch, null, 2));
+  const downloadAnchor = document.createElement('a');
+  const safeTitle = (ch.title[currentLang] || ch.title.uk || 'challenge')
+    .toLowerCase()
+    .replace(/[^a-z0-9а-яіїєґ]/gi, '_')
+    .slice(0, 30);
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", `skillgod_challenge_${safeTitle}.json`);
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+  showToast(t.shareSuccessMsg || "Файл завантажено!");
+  // Close dropdown
+  document.querySelectorAll('.card-share-wrapper.open').forEach(w => w.classList.remove('open'));
+};
 
 // Global hook for challenge click
 let activeChallenge = null;
@@ -843,8 +942,9 @@ Respond STRICTLY in JSON format with NO markdown codeblocks or preamble:
   "rewriteSuggestionEn": "..."
 }
 
-Ensure the feedback is constructive, encouraging, highly specific, and actionable.
-Score from 0 to 100 based on clarity, professional tone, problem solving, and relevance to the brief.`;
+Ensure the feedback is constructive, specific, and actionable.
+Score from 0 to 100 based on clarity, professional tone, problem solving, and relevance to the brief.
+CRITICAL SCORING RULE: If the submission is irrelevant to the task, gibberish, random characters, spam, or just a URL/link without an actual written solution to the prompt, you MUST give a score of 0 ("score": 0) and clearly state that no valid solution was provided.`;
 
   const maxTokens = 1200;
   const temperature = 0.4;
