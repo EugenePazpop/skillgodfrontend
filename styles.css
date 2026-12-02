@@ -829,7 +829,7 @@ body{
   box-shadow: var(--shadow);
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 .challenge-card:hover{
   transform: translateY(-4px);
@@ -924,6 +924,101 @@ body{
   gap: 0.5rem;
   font-size: 0.8rem;
   color: var(--text-sec);
+}
+
+/* Card Share Dropdown */
+.card-share-wrapper{
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.card-share-btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-sec);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.card-share-btn:hover,
+.card-share-wrapper.open .card-share-btn{
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.card-share-dropdown{
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  min-width: 210px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.35rem;
+  box-shadow: var(--shadow-hover);
+  display: none;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.card-share-wrapper.open .card-share-dropdown{
+  display: flex;
+  animation: cardSharePop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-share-dropdown-item{
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.card-share-dropdown-item svg{
+  flex-shrink: 0;
+  color: var(--text-sec);
+  transition: color 0.15s ease;
+}
+
+.card-share-dropdown-item:hover{
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.card-share-dropdown-item:hover svg{
+  color: var(--accent);
+}
+
+@keyframes cardSharePop{
+  from{
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to{
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Empty State */
